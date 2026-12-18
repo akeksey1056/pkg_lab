@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лабораторная работа 6 — Буква «Т»</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0a0f1e;color:#c8d6e5;min-height:100vh}
+.app{display:grid;grid-template-columns:340px 1fr;gap:12px;padding:12px;height:100vh}
+.panel{background:#111a2e;border:1px solid #1e2d4a;border-radius:8px;padding:14px;overflow-y:auto}
+.panel h2{color:#4ecdc4;font-size:14px;letter-spacing:1px;margin-bottom:10px;text-transform:uppercase}
+.panel h3{color:#4ecdc4;font-size:12px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+label{display:block;font-size:11px;color:#7f8fa6;margin:6px 0 3px}
+input[type=number]{width:100%;background:#0d1526;border:1px solid #1e2d4a;color:#c8d6e5;padding:6px 8px;border-radius:4px;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{width:100%;background:#1a7a6e;color:#fff;border:none;padding:10px;border-radius:4px;cursor:pointer;font-size:13px;margin-top:10px;font-family:inherit}
+.btn:hover{background:#22998a}
+.btn-reset{background:#c0392b}
+.btn-reset:hover{background:#e74c3c}
+.main{display:grid;grid-template-rows:auto 1fr auto auto;gap:12px;min-height:0}
+.views{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;min-height:380px}
+.view{background:#0d1526;border:1px solid #1e2d4a;border-radius:6px;position:relative;overflow:hidden}
+.view-title{position:absolute;top:6px;left:10px;font-size:12px;color:#7f8fa6;z-index:2}
+.view canvas{width:100%;height:100%;display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:#111a2e;border:1px solid #1e2d4a;border-radius:6px;padding:10px}
+.stat .v{font-size:22px;color:#4ecdc4;font-weight:bold}
+.stat .l{font-size:11px;color:#7f8fa6}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.matrix-box,.diag-box{background:#111a2e;border:1px solid #1e2d4a;border-radius:6px;padding:12px}
+.matrix{font-family:'Courier New',monospace;font-size:12px;color:#4ecdc4;line-height:1.6;white-space:pre}
+.diag{font-size:12px;line-height:1.7}
+.diag b{color:#4ecdc4}
+.vert-table{width:100%;border-collapse:collapse;font-size:11px}
+.vert-table th,.vert-table td{border:1px solid #1e2d4a;padding:3px 6px;text-align:right}
+.vert-table th{background:#0d1526;color:#4ecdc4;position:sticky;top:0}
+.vert-table td:first-child{text-align:left}
+.slider-row{display:flex;align-items:center;gap:6px}
+.slider-row input[type=range]{flex:1;accent-color:#4ecdc4}
+.slider-row .val{min-width:50px;text-align:right;font-size:12px;color:#4ecdc4}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h2>1. Генерация модели</h2>
+    <label>Тип объекта</label>
+    <input type="text" value="Объёмная буква «Т» (симметричная)" readonly>
+
+    <h3>Параметры буквы Т</h3>
+    <div class="row">
+      <div><label>Ширина перекладины</label><input type="number" id="pTopW" value="120"></div>
+      <div><label>Высота перекладины</label><input type="number" id="pTopH" value="30"></div>
+    </div>
+    <div class="row">
+      <div><label>Ширина ножки</label><input type="number" id="pStemW" value="40"></div>
+      <div><label>Высота ножки</label><input type="number" id="pStemH" value="90"></div>
+    </div>
+    <div class="row">
+      <div><label>Глубина (толщина)</label><input type="number" id="pDepth" value="30"></div>
+      <div><label>Seed</label><input type="number" id="pSeed" value="2606"></div>
+    </div>
+    <button class="btn" onclick="generate()">Сгенерировать модель</button>
+
+    <h3>2. Преобразования</h3>
+    <label>Масштаб (S)</label>
+    <div class="slider-row"><input type="range" id="sScale" min="0.2" max="3" step="0.05" value="1"><span class="val" id="vScale">1.00</span></div>
+    <label>Перенос X</label>
+    <div class="slider-row"><input type="range" id="sTx" min="-200" max="200" step="1" value="0"><span class="val" id="vTx">0</span></div>
+    <label>Перенос Y</label>
+    <div class="slider-row"><input type="range" id="sTy" min="-200" max="200" step="1" value="0"><span class="val" id="vTy">0</span></div>
+    <label>Перенос Z</label>
+    <div class="slider-row"><input type="range" id="sTz" min="-200" max="200" step="1" value="0"><span class="val" id="vTz">0</span></div>
+    <label>Поворот вокруг оси X, °</label>
+    <div class="slider-row"><input type="range" id="sRx" min="-180" max="180" step="1" value="0"><span class="val" id="vRx">0</span></div>
+    <label>Поворот вокруг оси Y, °</label>
+    <div class="slider-row"><input type="range" id="sRy" min="-180" max="180" step="1" value="0"><span class="val" id="vRy">0</span></div>
+    <label>Поворот вокруг оси Z, °</label>
+    <div class="slider-row"><input type="range" id="sRz" min="-180" max="180" step="1" value="0"><span class="val" id="vRz">0</span></div>
+
+    <h3>Вращение вокруг произвольной оси</h3>
+    <div class="row">
+      <div><label>Ось X</label><input type="number" id="aX" value="1" step="0.1"></div>
+      <div><label>Ось Y</label><input type="number" id="aY" value="1" step="0.1"></div>
+    </div>
+    <div class="row">
+      <div><label>Ось Z</label><input type="number" id="aZ" value="0" step="0.1"></div>
+      <div><label>Угол, °</label><input type="number" id="aAng" value="0" step="1"></div>
+    </div>
+    <button class="btn" onclick="applyTransform()">Применить преобразование</button>
+    <button class="btn btn-reset" onclick="doReset()">Сбросить преобразование</button>
+  </div>
+
+  <div class="main">
+    <div class="views">
+      <div class="view"><div class="view-title">Oxy · вид сверху</div><canvas id="cOxy"></canvas></div>
+      <div class="view"><div class="view-title">Oxz · вид спереди</div><canvas id="cOxz"></canvas></div>
+      <div class="view"><div class="view-title">Oyz · вид сбоку</div><canvas id="cOyz"></canvas></div>
+      <div class="view"><div class="view-title">Перспектива · свободная камера</div><canvas id="cPersp"></canvas></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v" id="stV">0</div><div class="l">Вершины V</div></div>
+      <div class="stat"><div class="v" id="stE">0</div><div class="l">Рёбра E</div></div>
+      <div class="stat"><div class="v" id="stF">0</div><div class="l">Треугольники F</div></div>
+      <div class="stat"><div class="v" id="stEuler">0</div><div class="l">V − E + F</div></div>
+    </div>
+
+    <div class="bottom">
+      <div class="matrix-box">
+        <h3>Итоговая матрица преобразования 4×4</h3>
+        <div class="matrix" id="matrixOut">[ 1.000  0.000  0.000  0.000 ]
+[ 0.000  1.000  0.000  0.000 ]
+[ 0.000  0.000  1.000  0.000 ]
+[ 0.000  0.000  0.000  1.000 ]</div>
+        <div style="font-size:11px;color:#7f8fa6;margin-top:6px">Порядок: M = T · Rz · Ry · Rx · S. Поворот произвольной оси: T(−P1)·R(u,θ)·T(P1).</div>
+      </div>
+      <div class="diag-box">
+        <h3>Самодиагностика модели</h3>
+        <div class="diag" id="diagOut">—</div>
+      </div>
+    </div>
+
+    <div class="matrix-box">
+      <h3>Координаты контрольных вершин</h3>
+      <div style="max-height:180px;overflow-y:auto">
+        <table class="vert-table" id="vertTable"><thead><tr><th>№</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div style="font-size:11px;color:#7f8fa6;margin-top:6px">Управление камерой: перетаскивание мышью в перспективном окне — орбитальное вращение; колесо — приближение/удаление. Все преобразования выполняются собственными функциями векторов и матриц, без математических библиотек.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== МАТРИЦЫ 4×4 ========== */
+const M4 = {
+  identity(){return [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]},
+  mul(a,b){
+    const r=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[i][j]+=a[i][k]*b[k][j];
+    return r;
+  },
+  translate(tx,ty,tz){return [[1,0,0,tx],[0,1,0,ty],[0,0,1,tz],[0,0,0,1]]},
+  scale(sx,sy,sz){return [[sx,0,0,0],[0,sy,0,0],[0,0,sz,0],[0,0,0,1]]},
+  rotateX(a){const c=Math.cos(a),s=Math.sin(a);return [[1,0,0,0],[0,c,-s,0],[0,s,c,0],[0,0,0,1]]},
+  rotateY(a){const c=Math.cos(a),s=Math.sin(a);return [[c,0,s,0],[0,1,0,0],[-s,0,c,0],[0,0,0,1]]},
+  rotateZ(a){const c=Math.cos(a),s=Math.sin(a);return [[c,-s,0,0],[s,c,0,0],[0,0,1,0],[0,0,0,1]]},
+  rotateArbitrary(axis,angle){
+    const len=Math.sqrt(axis[0]**2+axis[1]**2+axis[2]**2)||1;
+    const u=[axis[0]/len,axis[1]/len,axis[2]/len];
+    const c=Math.cos(angle),s=Math.sin(angle),t=1-c;
+    return [
+      [t*u[0]*u[0]+c,     t*u[0]*u[1]-s*u[2], t*u[0]*u[2]+s*u[1], 0],
+      [t*u[0]*u[1]+s*u[2], t*u[1]*u[1]+c,     t*u[1]*u[2]-s*u[0], 0],
+      [t*u[0]*u[2]-s*u[1], t*u[1]*u[2]+s*u[0], t*u[2]*u[2]+c,     0],
+      [0,0,0,1]
+    ];
+  },
+  apply(m,p){
+    return [
+      m[0][0]*p[0]+m[0][1]*p[1]+m[0][2]*p[2]+m[0][3]*p[3],
+      m[1][0]*p[0]+m[1][1]*p[1]+m[1][2]*p[2]+m[1][3]*p[3],
+      m[2][0]*p[0]+m[2][1]*p[1]+m[2][2]*p[2]+m[2][3]*p[3],
+      m[3][0]*p[0]+m[3][1]*p[1]+m[3][2]*p[2]+m[3][3]*p[3]
+    ];
+  },
+  fmt(m){return m.map(r=>'[ '+r.map(v=>v.toFixed(3).padStart(7)).join('  ')+' ]').join('\n')}
+};
+
+/* ========== ГЕНЕРАЦИЯ БУКВЫ Т ========== */
+let vertices=[], edges=[], triangles=[], currentMatrix=M4.identity();
+let modelCenter=[0,0,0];
+
+function generate(){
+  const topW=+document.getElementById('pTopW').value;
+  const topH=+document.getElementById('pTopH').value;
+  const stemW=+document.getElementById('pStemW').value;
+  const stemH=+document.getElementById('pStemH').value;
+  const depth=+document.getElementById('pDepth').value;
+
+  vertices=[];edges=[];triangles=[];
+
+  const halfTop=topW/2, halfStem=stemW/2;
+  const halfD=depth/2;
+
+  // Y растёт ВВЕРХ (классическая система координат)
+  // Ножка: y от 0 до stemH (внизу)
+  // Перекладина: y от stemH до stemH+topH (вверху)
+  
+  // Ножка: 8 вершин (индексы 0-7)
+  const stemVerts = [
+    [-halfStem, 0, -halfD],                  // 0: низ, перед, лево
+    [ halfStem, 0, -halfD],                  // 1: низ, перед, право
+    [ halfStem, 0,  halfD],                  // 2: низ, зад, право
+    [-halfStem, 0,  halfD],                  // 3: низ, зад, лево
+    [-halfStem, stemH, -halfD],              // 4: верх ножки, перед, лево
+    [ halfStem, stemH, -halfD],              // 5: верх ножки, перед, право
+    [ halfStem, stemH,  halfD],              // 6: верх ножки, зад, право
+    [-halfStem, stemH,  halfD]               // 7: верх ножки, зад, лево
+  ];
+
+  // Перекладина: 8 вершин (индексы 8-15)
+  const topVerts = [
+    [-halfTop, stemH, -halfD],               // 8: низ перекладины, перед, лево
+    [ halfTop, stemH, -halfD],               // 9: низ перекладины, перед, право
+    [ halfTop, stemH,  halfD],               // 10: низ перекладины, зад, право
+    [-halfTop, stemH,  halfD],               // 11: низ перекладины, зад, лево
+    [-halfTop, stemH+topH, -halfD],          // 12: верх перекладины, перед, лево
+    [ halfTop, stemH+topH, -halfD],          // 13: верх перекладины, перед, право
+    [ halfTop, stemH+topH,  halfD],          // 14: верх перекладины, зад, право
+    [-halfTop, stemH+topH,  halfD]           // 15: верх перекладины, зад, лево
+  ];
+
+  vertices = [...stemVerts, ...topVerts];
+
+  function boxTriangles(offset) {
+    const o = offset;
+    return [
+      // Нижняя грань (y=min)
+      [o, o+2, o+1], [o, o+3, o+2],
+      // Верхняя грань (y=max)
+      [o+4, o+5, o+6], [o+4, o+6, o+7],
+      // Передняя грань (z=-halfD)
+      [o, o+1, o+5], [o, o+5, o+4],
+      // Задняя грань (z=+halfD)
+      [o+2, o+3, o+7], [o+2, o+7, o+6],
+      // Левая грань (x=min)
+      [o, o+4, o+7], [o, o+7, o+3],
+      // Правая грань (x=max)
+      [o+1, o+2, o+6], [o+1, o+6, o+5]
+    ];
+  }
+
+  triangles = [...boxTriangles(0), ...boxTriangles(8)];
+
+  const edgeSet = new Set();
+  triangles.forEach(t => {
+    for(let k=0; k<3; k++) {
+      const a = t[k], b = t[(k+1)%3];
+      const key = Math.min(a,b) + ',' + Math.max(a,b);
+      if(!edgeSet.has(key)) {
+        edgeSet.add(key);
+        edges.push([a, b]);
+      }
+    }
+  });
+
+  // Центрируем модель по центру масс
+  let cx=0, cy=0, cz=0;
+  vertices.forEach(v => {cx+=v[0]; cy+=v[1]; cz+=v[2]});
+  cx /= vertices.length;
+  cy /= vertices.length;
+  cz /= vertices.length;
+  modelCenter = [cx, cy, cz];
+  vertices.forEach(v => {v[0]-=cx; v[1]-=cy; v[2]-=cz});
+
+  doReset();
+}
+
+/* ========== СБРОС ========== */
+function doReset(){
+  currentMatrix = M4.identity();
+  document.getElementById('sScale').value = 1;
+  document.getElementById('vScale').textContent = '1.00';
+  document.getElementById('sTx').value = 0;  document.getElementById('vTx').textContent = '0';
+  document.getElementById('sTy').value = 0;  document.getElementById('vTy').textContent = '0';
+  document.getElementById('sTz').value = 0;  document.getElementById('vTz').textContent = '0';
+  document.getElementById('sRx').value = 0;  document.getElementById('vRx').textContent = '0';
+  document.getElementById('sRy').value = 0;  document.getElementById('vRy').textContent = '0';
+  document.getElementById('sRz').value = 0;  document.getElementById('vRz').textContent = '0';
+  document.getElementById('aAng').value = 0;
+  cameraRotX = 0.5;
+  cameraRotY = 0.7;
+  cameraZoom = 0;
+  updateAll();
+}
+
+function applyTransform(){
+  const s = +document.getElementById('sScale').value;
+  const tx = +document.getElementById('sTx').value;
+  const ty = +document.getElementById('sTy').value;
+  const tz = +document.getElementById('sTz').value;
+  const rx = +document.getElementById('sRx').value * Math.PI / 180;
+  const ry = +document.getElementById('sRy').value * Math.PI / 180;
+  const rz = +document.getElementById('sRz').value * Math.PI / 180;
+  const ax = [+document.getElementById('aX').value, +document.getElementById('aY').value, +document.getElementById('aZ').value];
+  const aa = +document.getElementById('aAng').value * Math.PI / 180;
+
+  let M = M4.identity();
+  M = M4.mul(M4.translate(tx, ty, tz), M);
+  M = M4.mul(M4.rotateZ(rz), M);
+  M = M4.mul(M4.rotateY(ry), M);
+  M = M4.mul(M4.rotateX(rx), M);
+  M = M4.mul(M4.scale(s, s, s), M);
+
+  if(aa !== 0 && (ax[0] || ax[1] || ax[2])) {
+    const T1 = M4.translate(-modelCenter[0], -modelCenter[1], -modelCenter[2]);
+    const R = M4.rotateArbitrary(ax, aa);
+    const T2 = M4.translate(modelCenter[0], modelCenter[1], modelCenter[2]);
+    M = M4.mul(T2, M4.mul(R, M4.mul(T1, M)));
+  }
+
+  currentMatrix = M;
+  updateAll();
+}
+
+/* ========== РЕНДЕРИНГ ========== */
+function getTransformed(){
+  return vertices.map(v => {
+    const r = M4.apply(currentMatrix, [v[0], v[1], v[2], 1]);
+    return [r[0], r[1], r[2]];
+  });
+}
+
+function drawAxes(ctx, w, h){
+  const cx = w/2, cy = h/2;
+  const len = Math.min(w, h) * 0.3;
+  
+  ctx.strokeStyle = '#1a2540';
+  ctx.lineWidth = 1;
+  const step = len / 4;
+  for(let i=-4; i<=4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx + i*step, 0);
+    ctx.lineTo(cx + i*step, h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, cy + i*step);
+    ctx.lineTo(w, cy + i*step);
+    ctx.stroke();
+  }
+
+  const axes = [
+    {name:'X', color:'#e74c3c', dx:1, dy:0},
+    {name:'Y', color:'#2ecc71', dx:0, dy:-1},
+    {name:'Z', color:'#3498db', dx:0.7, dy:0.7}
+  ];
+  axes.forEach(a => {
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + a.dx*len, cy + a.dy*len);
+    ctx.stroke();
+    ctx.fillStyle = a.color;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(a.name, cx + a.dx*len + 8, cy + a.dy*len + 4);
+  });
+  return {cx, cy};
+}
+
+function renderOrtho(canvasId, dropAxis){
+  const canvas = document.getElementById(canvasId);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0d1526';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const {cx, cy} = drawAxes(ctx, canvas.width, canvas.height);
+
+  const tv = getTransformed();
+
+  // Проекция: Y инвертируется для экрана (т.к. на экране Y растёт вниз)
+  const proj = (p) => {
+    if(dropAxis === 'Z') return [p[0], -p[1]];   // Oxy: вид сверху — X вправо, Y вверх
+    if(dropAxis === 'Y') return [p[0], -p[2]];   // Oxz: вид спереди — X вправо, Z вверх
+    return [p[1], -p[2]];                         // Oyz: вид сбоку — Y вправо, Z вверх
+  };
+
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+  tv.forEach(v => {
+    const [px, py] = proj(v);
+    if(px < minX) minX = px;
+    if(px > maxX) maxX = px;
+    if(py < minY) minY = py;
+    if(py > maxY) maxY = py;
+  });
+
+  const rangeX = maxX - minX || 1;
+  const rangeY = maxY - minY || 1;
+  const padding = 40;
+  const availW = canvas.width - 2*padding;
+  const availH = canvas.height - 2*padding;
+  const scale = Math.min(availW/rangeX, availH/rangeY) * 0.9;
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+
+  ctx.strokeStyle = '#4ecdc4';
+  ctx.lineWidth = 1.2;
+  edges.forEach(e => {
+    const [ax, ay] = proj(tv[e[0]]);
+    const [bx, by] = proj(tv[e[1]]);
+    ctx.beginPath();
+    ctx.moveTo(cx + (ax - midX)*scale, cy + (ay - midY)*scale);
+    ctx.lineTo(cx + (bx - midX)*scale, cy + (by - midY)*scale);
+    ctx.stroke();
+  });
+
+  tv.forEach(v => {
+    const [px, py] = proj(v);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(cx + (px - midX)*scale, cy + (py - midY)*scale, 3, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function renderPerspective(){
+  const canvas = document.getElementById('cPersp');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0d1526';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cx = canvas.width/2, cy = canvas.height/2;
+  const fov = 400;
+  const camDist = 300 + cameraZoom;
+
+  function camTransform(p){
+    let [x, y, z] = p;
+    let x1 = x*Math.cos(cameraRotY) - z*Math.sin(cameraRotY);
+    let z1 = x*Math.sin(cameraRotY) + z*Math.cos(cameraRotY);
+    let y1 = y*Math.cos(cameraRotX) - z1*Math.sin(cameraRotX);
+    let z2 = y*Math.sin(cameraRotX) + z1*Math.cos(cameraRotX);
+    return [x1, y1, z2 + camDist];
+  }
+
+  const tv = getTransformed().map(camTransform);
+
+  ctx.strokeStyle = '#4ecdc4';
+  ctx.lineWidth = 1.2;
+  edges.forEach(e => {
+    const a = tv[e[0]], b = tv[e[1]];
+    if(a[2] <= 10 || b[2] <= 10) return;
+    const ax = cx + a[0]*fov/a[2], ay = cy - a[1]*fov/a[2];
+    const bx = cx + b[0]*fov/b[2], by = cy - b[1]*fov/b[2];
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  });
+
+  tv.forEach((v, i) => {
+    if(v[2] <= 10) return;
+    const x = cx + v[0]*fov/v[2], y = cy - v[1]*fov/v[2];
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  const axisLen = 60;
+  const origin = camTransform([0, 0, 0]);
+  if(origin[2] > 0) {
+    const ox = cx + origin[0]*fov/origin[2], oy = cy - origin[1]*fov/origin[2];
+    [['X','#e74c3c',[axisLen,0,0]],['Y','#2ecc71',[0,axisLen,0]],['Z','#3498db',[0,0,axisLen]]].forEach(([name, col, dir]) => {
+      const end = camTransform(dir);
+      if(end[2] > 0) {
+        const ex = cx + end[0]*fov/end[2], ey = cy - end[1]*fov/end[2];
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(name, ex + 5, ey);
+      }
+    });
+  }
+}
+
+/* ========== КАМЕРА ========== */
+let cameraRotX = 0.5, cameraRotY = 0.7, cameraZoom = 0;
+let dragging = false, lastX = 0, lastY = 0;
+const cPersp = document.getElementById('cPersp');
+cPersp.addEventListener('mousedown', e => {dragging = true; lastX = e.clientX; lastY = e.clientY});
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  if(!dragging) return;
+  cameraRotY += (e.clientX - lastX) * 0.01;
+  cameraRotX += (e.clientY - lastY) * 0.01;
+  cameraRotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, cameraRotX));
+  lastX = e.clientX;
+  lastY = e.clientY;
+  renderPerspective();
+});
+cPersp.addEventListener('wheel', e => {
+  e.preventDefault();
+  cameraZoom += e.deltaY * 0.5;
+  cameraZoom = Math.max(-200, Math.min(400, cameraZoom));
+  renderPerspective();
+});
+
+/* ========== ОБНОВЛЕНИЕ UI ========== */
+function updateAll(){
+  const tv = getTransformed();
+  document.getElementById('stV').textContent = vertices.length;
+  document.getElementById('stE').textContent = edges.length;
+  document.getElementById('stF').textContent = triangles.length;
+  document.getElementById('stEuler').textContent = vertices.length - edges.length + triangles.length;
+
+  document.getElementById('matrixOut').textContent = M4.fmt(currentMatrix);
+
+  let cx=0, cy=0, cz=0;
+  tv.forEach(v => {cx+=v[0]; cy+=v[1]; cz+=v[2]});
+  cx /= tv.length;
+  cy /= tv.length;
+  cz /= tv.length;
+  document.getElementById('diagOut').innerHTML = `
+    <b>Тип:</b> буква Т (симметричная)<br>
+    <b>Seed:</b> ${document.getElementById('pSeed').value}<br>
+    <b>Параметры:</b> перекладина ${document.getElementById('pTopW').value}×${document.getElementById('pTopH').value}, ножка ${document.getElementById('pStemW').value}×${document.getElementById('pStemH').value}, глубина ${document.getElementById('pDepth').value}<br>
+    <b>V=${vertices.length}, E=${edges.length}, F=${triangles.length}</b><br>
+    <b>V − E + F = ${vertices.length - edges.length + triangles.length}</b><br>
+    <b>Контрольный маркер (центр масс):</b> C=(${cx.toFixed(2)}, ${cy.toFixed(2)}, ${cz.toFixed(2)})
+  `;
+
+  const tbody = document.querySelector('#vertTable tbody');
+  tbody.innerHTML = '';
+  tv.forEach((v, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i}</td><td>${v[0].toFixed(2)}</td><td>${v[1].toFixed(2)}</td><td>${v[2].toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  renderOrtho('cOxy', 'Z');
+  renderOrtho('cOxz', 'Y');
+  renderOrtho('cOyz', 'X');
+  renderPerspective();
+}
+
+['Scale','Tx','Ty','Tz','Rx','Ry','Rz'].forEach(id => {
+  const s = document.getElementById('s'+id), v = document.getElementById('v'+id);
+  s.addEventListener('input', () => {
+    v.textContent = id === 'Scale' ? (+s.value).toFixed(2) : s.value;
+    applyTransform();
+  });
+});
+
+generate();
+window.addEventListener('resize', () => updateAll());
+</script>
+</body>
+</html>
